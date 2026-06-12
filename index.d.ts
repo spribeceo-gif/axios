@@ -23,7 +23,7 @@ type AxiosHeaderParser = (this: AxiosHeaders, value: AxiosHeaderValue, header: s
 export class AxiosHeaders {
   constructor(headers?: RawAxiosHeaders | AxiosHeaders | string);
 
-  [key: string]: any;
+  [key: string]: AxiosHeaderValue | ((...args: any[]) => any);
 
   set(
     headerName?: string,
@@ -415,7 +415,7 @@ export interface AxiosRequestConfig<D = any> {
       headers: Record<string, string>;
       url: string;
       method: string;
-    },
+    }
   ) => void;
   socketPath?: string | null;
   allowedSocketPaths?: string | string[] | null;
