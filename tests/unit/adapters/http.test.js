@@ -5272,6 +5272,46 @@ describe('supports http with nodejs', () => {
         });
       }, /ENOTFOUND/);
     });
+
+    it('should reject with AxiosError when address is not a string', async () => {
+      await assert.rejects(
+        axios.get('http://localhost', {
+          lookup: async () => ({ address: 12345, family: 4 }),
+        }),
+        (err) => {
+          assert.ok(err instanceof AxiosError);
+          assert.strictEqual(err.code, AxiosError.ERR_BAD_OPTION_VALUE);
+          assert.match(err.message, /address must be a string/);
+          return true;
+        }
+      );
+    });
+  });
+
+  describe('httpVersion validation', () => {
+    it('should reject invalid httpVersion (NaN) with AxiosError', async () => {
+      await assert.rejects(
+        axios.get('http://localhost', { httpVersion: 'invalid' }),
+        (err) => {
+          assert.ok(err instanceof AxiosError);
+          assert.strictEqual(err.code, AxiosError.ERR_BAD_OPTION_VALUE);
+          assert.match(err.message, /Invalid protocol version/);
+          return true;
+        }
+      );
+    });
+
+    it('should reject unsupported httpVersion with AxiosError', async () => {
+      await assert.rejects(
+        axios.get('http://localhost', { httpVersion: 3 }),
+        (err) => {
+          assert.ok(err instanceof AxiosError);
+          assert.strictEqual(err.code, AxiosError.ERR_BAD_OPTION_VALUE);
+          assert.match(err.message, /Unsupported protocol version/);
+          return true;
+        }
+      );
+    });
   });
 
   describe('JSON', () => {

@@ -81,6 +81,21 @@ describe('core::mergeConfig', () => {
     expect(merged.timeout).toBe(123);
   });
 
+  it('preserves timeoutErrorMessage from config2', () => {
+    const merged = mergeConfig(
+      { timeoutErrorMessage: 'default message' },
+      { timeoutErrorMessage: 'custom message' }
+    );
+
+    expect(merged.timeoutErrorMessage).toBe('custom message');
+  });
+
+  it('falls back to config1 timeoutErrorMessage when config2 is not set', () => {
+    const merged = mergeConfig({ timeoutErrorMessage: 'default message' }, {});
+
+    expect(merged.timeoutErrorMessage).toBe('default message');
+  });
+
   it('allows setting custom options', () => {
     const merged = mergeConfig(defaults, { foo: 'bar' });
 
