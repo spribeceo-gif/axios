@@ -1,6 +1,8 @@
 import { describe, it } from 'vitest';
 import assert from 'assert';
 import Axios from '../../lib/core/Axios.js';
+import defaults from '../../lib/defaults/index.js';
+import methodList from '../../lib/core/methodList.js';
 
 describe('Axios', () => {
   describe('handle un-writable error stack', () => {
@@ -51,5 +53,17 @@ describe('Axios', () => {
     const axios = new Axios();
 
     assert.deepStrictEqual(axios.defaults, {});
+  });
+
+  describe('defaults.headers[method]', () => {
+    for (const method of methodList) {
+      it(`should initialize defaults.headers.${method} as an empty object`, () => {
+        assert.ok(
+          defaults.headers[method],
+          `defaults.headers.${method} should exist`
+        );
+        assert.deepStrictEqual(defaults.headers[method], {});
+      });
+    }
   });
 });
