@@ -202,6 +202,114 @@ describe('utils', () => {
         });
       });
     });
+
+    describe('Map handling', () => {
+      it('should convert a flat Map to an array of key/value pairs', () => {
+        const result = utils.toJSONObject(
+          new Map([
+            ['a', 1],
+            ['b', 2],
+          ])
+        );
+
+        assert.deepStrictEqual(result, [
+          ['a', 1],
+          ['b', 2],
+        ]);
+      });
+
+      it('should convert a Map nested inside a plain object', () => {
+        const result = utils.toJSONObject({ tags: new Map([['a', 1]]) });
+
+        assert.deepStrictEqual(result, { tags: [['a', 1]] });
+      });
+
+      it('should convert a cross-realm Map to an array of key/value pairs', () => {
+        const map = vm.runInNewContext('new Map([["a", 1]])');
+
+        assert.strictEqual(map instanceof Map, false);
+        assert.deepStrictEqual(utils.toJSONObject({ tags: map }), { tags: [['a', 1]] });
+      });
+
+      it('should convert nested Maps recursively', () => {
+        const inner = new Map([['x', 'y']]);
+        const outer = new Map([
+          ['inner', inner],
+          ['n', 1],
+        ]);
+
+        assert.deepStrictEqual(utils.toJSONObject(outer), [
+          ['inner', [['x', 'y']]],
+          ['n', 1],
+        ]);
+      });
+
+      it('should skip entries whose value is undefined (mirrors object/array behaviour)', () => {
+        const result = utils.toJSONObject(
+          new Map([
+            ['a', 1],
+            ['b', undefined],
+            ['c', 3],
+          ])
+        );
+
+        assert.deepStrictEqual(result, [
+          ['a', 1],
+          ['c', 3],
+        ]);
+      });
+
+      it('should handle a Map that appears in multiple places (DAG, not cycle)', () => {
+        const shared = new Map([['k', 42]]);
+        const source = { a: shared, b: shared };
+
+        assert.deepStrictEqual(utils.toJSONObject(source), {
+          a: [['k', 42]],
+          b: [['k', 42]],
+        });
+      });
+
+      it('should not follow a Map whose value directly contains itself (self-cycle)', () => {
+        const m = new Map();
+        m.set('self', m); // self-referential
+        m.set('n', 1);
+
+        // The cyclic self-reference is skipped; other values are kept.
+        const result = utils.toJSONObject(m);
+        assert.deepStrictEqual(result, [['n', 1]]);
+      });
+
+      it('should drop an entry whose key directly contains itself (cyclic key)', () => {
+        const m = new Map();
+        m.set(m, 1); // the key is the map itself
+        m.set('n', 2);
+
+        // A cyclic key resolves to undefined and must not surface as `[null, value]`;
+        // the whole entry is dropped, other entries are kept.
+        const result = utils.toJSONObject(m);
+        assert.deepStrictEqual(result, [['n', 2]]);
+      });
+    });
+
+    describe('WeakSet and WeakMap handling', () => {
+      it('should convert a WeakSet to a placeholder string (entries are not enumerable)', () => {
+        const result = utils.toJSONObject(new WeakSet());
+
+        assert.strictEqual(result, '[WeakSet]');
+      });
+
+      it('should convert a WeakMap to a placeholder string (entries are not enumerable)', () => {
+        const result = utils.toJSONObject(new WeakMap());
+
+        assert.strictEqual(result, '[WeakMap]');
+      });
+
+      it('should convert a WeakSet/WeakMap nested inside a plain object', () => {
+        const result = utils.toJSONObject({ a: new WeakSet(), b: new WeakMap() });
+
+        assert.deepStrictEqual(result, { a: '[WeakSet]', b: '[WeakMap]' });
+      });
+    });
   });
 
   describe('Buffer RangeError Fix', () => {
