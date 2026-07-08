@@ -267,6 +267,20 @@ describe('AxiosHeaders', () => {
       assert.strictEqual(headers.get('x'), 'y');
       assert.strictEqual(Object.keys(headers).length, 2);
     });
+
+    // Regression: comma is a delimiter, not a tchar, per RFC 7230 section 3.2.6 -
+    // it must not be accepted as part of a header name, on any input path.
+    it('should reject a comma-containing header name on every input path', () => {
+      const headers = new AxiosHeaders();
+
+      assert.doesNotThrow(() => headers.set('X-Foo,Bar', 'value'));
+      assert.doesNotThrow(() => headers.set({ 'X-Foo,Bar': 'value' }));
+      assert.doesNotThrow(() => headers.set('X-Foo,Bar: value'));
+      assert.doesNotThrow(() => headers.set(new Map([['X-Foo,Bar', 'value']])));
+
+      assert.strictEqual(headers.has('X-Foo,Bar'), false);
+      assert.strictEqual(Object.keys(headers).length, 0);
+    });
   });
 
   it('should support uppercase name mapping for names overlapped by class methods', () => {
